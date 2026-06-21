@@ -1,0 +1,188 @@
+HOW A NODE GETS FLAGGED AS CRITICAL
+====================================
+
+A node is flagged as "critical" when its final criticality score meets or
+exceeds a configurable threshold (default: 0.5 on a 0-to-1 scale).
+
+The score is a weighted composite of four independent metrics, each
+computed in a separate phase of the analysis pipeline.
+
+
+THE FOUR METRICS
+----------------
+
+1. DEGREE CENTRALITY (weight: 25%)
+
+   What it measures:
+     How many direct connections (CONNECTS_TO relationships) a node has,
+     relative to the most-connected node in the graph.
+
+   Formula:
+     degree_centrality = node_connections / max_connections_in_graph
+
+   Why it matters:
+     A node with many connections is a hub. If it fails, all of those
+     direct neighbors lose connectivity to it simultaneously.
+
+   Example:
+     A core switch connected to 10 devices in a graph where the max
+     connections any node has is 12 would score 10/12 = 0.833.
+
+
+2. BETWEENNESS CENTRALITY (weight: 30%)
+
+   What it measures:
+     How often a node sits on the shortest path between every other pair
+     of nodes in the network.
+
+   Algorithm:
+     Brandes' algorithm -- runs a BFS from every node, then accumulates
+     path contributions in reverse order. Normalized by (n-1)(n-2)/2
+     for undirected graphs. Time complexity: O(V * E).
+
+   Why it matters:
+     A node with high betweenness is a bridge or bottleneck. Even if it
+     has few direct connections, traffic between many other node pairs
+     must route through it. Its failure forces longer paths or
+     disconnects entire segments.
+
+   Example:
+     A perimeter firewall that sits between the external router and all
+     internal infrastructure will appear on nearly every shortest path,
+     giving it a high betweenness score even though it may only have
+     2-3 direct connections.
+
+
+3. ARTICULATION POINT (weight: 20%)
+
+   What it measures:
+     Whether removing the node would split the graph into two or more
+     disconnected components. This is a binary flag (0 or 1).
+
+   Algorithm:
+     Tarjan's algorithm -- a single DFS pass that tracks discovery
+     times and low-link values. A non-root node u is an articulation
+     point if it has a child v where low[v] >= disc[u] (meaning v
+     cannot reach any ancestor of u without going through u). A root
+     node is an articulation point if it has two or more DFS children.
+     Time complexity: O(V + E).
+
+   Why it matters:
+     An articulation point is a single point of failure by definition.
+     Its removal literally disconnects parts of the network. This is
+     the most structurally significant indicator.
+
+   Example:
+     If a distribution switch is the only path between two access
+     switch groups, removing it disconnects one group entirely.
+     It would be flagged as an articulation point.
+
+
+4. CASCADE IMPACT (weight: 25%)
+
+   What it measures:
+     How many nodes become unreachable from the network entry point
+     (the highest-degree router) when this node is removed.
+
+   Algorithm:
+     For each node in the graph:
+       1. Temporarily remove the node and all its edges
+       2. Run a BFS from the entry point (edge router)
+       3. Count how many remaining nodes are NOT visited
+     The count of unreachable nodes is the cascade impact.
+     Normalized by dividing by the maximum cascade impact in the graph.
+
+   Why it matters:
+     This simulates real-world failure. A node might not be an
+     articulation point (the graph stays connected through alternate
+     paths), but removing it could still isolate a significant number
+     of nodes that depend on it for their primary route.
+
+   Example:
+     Removing a DMZ firewall might make 5 servers behind it
+     unreachable from the core, giving it a cascade impact of 5.
+     If the worst cascade in the graph is 20, the normalized
+     score is 5/20 = 0.25.
+
+
+FINAL SCORE CALCULATION
+-----------------------
+
+  criticality_score = 0.25 * degree_centrality
+                    + 0.30 * betweenness_centrality
+                    + 0.20 * is_articulation_point (1.0 or 0.0)
+                    + 0.25 * (cascade_impact / max_cascade_impact)
+
+The maximum possible score is 1.0 (if a node scores perfectly on all
+four metrics).
+
+A node is flagged as CRITICAL when:
+
+  criticality_score >= threshold  (default threshold = 0.5)
+
+
+WHAT HAPPENS AFTER FLAGGING
+----------------------------
+
+Once nodes are scored and flagged:
+
+1. CRITICAL_PATH relationships are created between adjacent critical
+   nodes (two critical nodes that share a CONNECTS_TO edge). The
+   CRITICAL_PATH edge stores the average criticality score of the pair.
+
+2. CriticalZone clusters are formed by running BFS over the
+   CRITICAL_PATH edges. Each connected component of 2+ critical nodes
+   becomes a CriticalZone. Zones represent areas of concentrated risk
+   where multiple critical nodes are adjacent.
+
+3. Scores are stored as properties on each node in Neo4j:
+   - criticality_score (float, 0-1)
+   - is_articulation_point (boolean)
+   - cascade_impact (integer, count of unreachable nodes)
+   - betweenness_centrality (float, 0-1)
+   - degree_centrality (float, 0-1)
+
+
+VISUAL INDICATORS IN THE UI
+-----------------------------
+
+- Nodes with criticality_score >= 0.5 get a red glow ring
+- Articulation points get a red diamond marker above the node
+- CRITICAL_PATH edges are rendered in red
+- CriticalZone nodes are displayed with a warning icon
+
+
+EXAMPLE WALKTHROUGH
+--------------------
+
+Consider a perimeter firewall (DEV-FW01) in the sample dataset:
+
+  Degree centrality:    0.80  (connected to 8 out of 10 max)
+  Betweenness:          0.92  (sits on 92% of all shortest paths)
+  Articulation point:   1.0   (removing it disconnects internal from external)
+  Cascade impact:       0.85  (29 of 34 remaining nodes become unreachable)
+
+  Final score = 0.25 * 0.80
+              + 0.30 * 0.92
+              + 0.20 * 1.0
+              + 0.25 * 0.85
+              = 0.200 + 0.276 + 0.200 + 0.213
+              = 0.889
+
+  0.889 >= 0.5 threshold --> CRITICAL
+
+This firewall would appear with a red glow, a diamond marker, and
+would likely be grouped into a CriticalZone with adjacent critical
+nodes like the core router or core switch.
+
+
+WEIGHT RATIONALE
+-----------------
+
+- Betweenness gets the highest weight (30%) because routing bottlenecks
+  are the most dangerous failure points in network topology.
+- Degree and cascade share 25% each as complementary measures of
+  connectivity importance and real failure impact.
+- Articulation point gets 20% as a strong structural signal, but since
+  it is binary (all-or-nothing), a lower weight prevents it from
+  dominating the score on its own.

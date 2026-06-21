@@ -1,0 +1,36 @@
+device_id,type,hostname,ip_address,model,role,layer,zone,datacenter,status
+DEV-R01,Router,core-rtr-01,10.0.0.1,Cisco ISR 4451,core,,perimeter,DC-East,active
+DEV-R02,Router,core-rtr-02,10.0.0.2,Cisco ISR 4451,core,,perimeter,DC-East,active
+DEV-R03,Router,edge-rtr-01,10.0.0.3,Cisco ISR 4331,edge,,perimeter,DC-East,active
+DEV-R04,Router,wan-rtr-01,10.0.0.4,Cisco ISR 4221,wan,,perimeter,DC-East,active
+DEV-FW01,Firewall,fw-perimeter-01,10.0.1.1,Palo Alto PA-3260,,perimeter,perimeter,DC-East,active
+DEV-FW02,Firewall,fw-internal-01,10.0.1.2,Palo Alto PA-850,,,internal,DC-East,active
+DEV-FW03,Firewall,fw-dmz-01,10.0.1.3,Palo Alto PA-850,,,dmz,DC-East,active
+DEV-SW01,Switch,core-sw-01,10.0.2.1,Cisco Nexus 9300,,core,,DC-East,active
+DEV-SW02,Switch,core-sw-02,10.0.2.2,Cisco Nexus 9300,,core,,DC-East,active
+DEV-SW03,Switch,dist-sw-01,10.0.2.3,Cisco Catalyst 9300,,distribution,,DC-East,active
+DEV-SW04,Switch,dist-sw-02,10.0.2.4,Cisco Catalyst 9300,,distribution,,DC-East,active
+DEV-SW05,Switch,access-sw-01,10.0.2.5,Cisco Catalyst 2960,,access,,DC-East,active
+DEV-SW06,Switch,access-sw-02,10.0.2.6,Cisco Catalyst 2960,,access,,DC-East,active
+DEV-SW07,Switch,access-sw-03,10.0.2.7,Cisco Catalyst 2960,,access,,DC-East,active
+DEV-SW08,Switch,access-sw-04,10.0.2.8,Cisco Catalyst 2960,,access,,DC-East,active
+DEV-SW09,Switch,dmz-sw-01,10.0.2.9,Cisco Catalyst 9300,,access,,DC-East,active
+DEV-SW10,Switch,mgmt-sw-01,10.0.2.10,Cisco Catalyst 2960,,access,,DC-East,active
+DEV-LB01,LoadBalancer,lb-web-01,10.0.3.1,F5 BIG-IP,web,,,DC-East,active
+DEV-LB02,LoadBalancer,lb-app-01,10.0.3.2,F5 BIG-IP,app,,,DC-East,active
+DEV-SRV01,Server,web-srv-01,10.0.10.1,,web,,,DC-East,active
+DEV-SRV02,Server,web-srv-02,10.0.10.2,,web,,,DC-East,active
+DEV-SRV03,Server,web-srv-03,10.0.10.3,,web,,,DC-East,active
+DEV-SRV04,Server,app-srv-01,10.0.11.1,,app,,,DC-East,active
+DEV-SRV05,Server,app-srv-02,10.0.11.2,,app,,,DC-East,active
+DEV-SRV06,Server,db-primary,10.0.12.1,,database,,,DC-East,active
+DEV-SRV07,Server,db-replica,10.0.12.2,,database,,,DC-East,active
+DEV-SRV08,Server,mail-srv-01,10.0.13.1,,mail,,,DC-East,active
+DEV-SRV09,Server,dns-srv-01,10.0.14.1,,dns,,,DC-East,active
+DEV-SRV10,Server,dns-srv-02,10.0.14.2,,dns,,,DC-East,active
+DEV-SRV11,Server,monitoring-01,10.0.15.1,,monitoring,,,DC-East,active
+DEV-SRV12,Server,backup-srv-01,10.0.16.1,,backup,,,DC-East,active
+DEV-SRV13,Server,vpn-srv-01,10.0.17.1,,vpn,,,DC-East,active
+DEV-SRV14,Server,ext-web-01,10.0.18.1,,web,,,DC-East,active
+DEV-SRV15,Server,ext-web-02,10.0.18.2,,web,,,DC-East,active
+DEV-SRV16,Server,log-srv-01,10.0.19.1,,logging,,,DC-East,active
